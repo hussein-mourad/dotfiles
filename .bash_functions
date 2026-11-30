@@ -136,6 +136,44 @@ function venv_auto_activate() {
   done
 }
 
+function jwtd() {
+  local usage
+  usage=$(
+    cat <<'EOF'
+Usage: jwtd <JWT_TOKEN>
+       echo <JWT_TOKEN> | jwtd
+
+Locally decode the header and payload of a JSON Web Token (JWT).
+Note: Does not verify token signatures.
+
+Options:
+  -h, --help    Show this help message and exit
+EOF
+  )
+
+  if [[ "$1" == "-h" || "$1" == "--help" ]]; then
+    echo "$usage"
+    return 0
+  fi
+
+  local token="$1"
+  if [[ -z "$token" && ! -t 0 ]]; then
+    IFS= read -r token
+  fi
+
+  if [[ -z "$token" ]]; then
+    echo "$usage" >&2
+    return 1
+  fi
+
+  if ! command -v jq >/dev/null 2>&1; then
+    echo "Error: 'jq' is required but not installed." >&2
+    return 1
+  fi
+
+  jq -R 'split(".") | .[0,1] | gsub("-";"+") | gsub("_";"/") | @base64d | fromjson' <<<"$token"
+}
+
 function show-colors() {
   local fgc bgc vals seq0
 
